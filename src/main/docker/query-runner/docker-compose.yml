@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:15
+    # Use an env_file so credentials are provided at runtime (do NOT hardcode passwords here)
+    env_file:
+      - ./secrets.env
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # Avoid passing -U/-d which can be empty and cause errors like "role \"-d\" does not exist"
+      test: ["CMD-SHELL", "pg_isready -h localhost -p 5432"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: query-runner
+    # Runner uses the same secrets.env so it can pick PGHOST/PGUSER/PGPASSWORD/PGDATABASE
+    env_file:
+      - ./secrets.env
+    # Ensure PGHOST points to the db service so the runner doesn't try localhost
+    environment:
+      PGHOST: db
+    volumes:
+      - ./scripts:/scripts
+    depends_on:
+      db:
+        condition: service_healthy
+    entrypoint: ["/usr/local/bin/entrypoint.sh"]
+    command: ["/scripts/queries.sql"]
+
+volumes:
+  db-data:

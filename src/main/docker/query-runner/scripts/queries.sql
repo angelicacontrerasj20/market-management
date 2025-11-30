@@ -1,0 +1,1 @@
+INSERT INTO tipo_direccion (fecha_creacion,fecha_actualizacion,descripcion)VALUES ('2025-11-24 15:59:09.389','2025-11-24 15:59:09.389','Apartamento');
